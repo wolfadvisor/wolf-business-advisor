@@ -11,6 +11,7 @@ export class ConsoleLogFormatter {
       [LogLevel.LOG]: '\x1b[32m',
       [LogLevel.DEBUG]: '\x1b[36m',
       [LogLevel.VERBOSE]: '\x1b[90m',
+      [LogLevel.INFO]: '	\x1b[38;5;45m',
     };
 
     const reset = '\x1b[0m';
