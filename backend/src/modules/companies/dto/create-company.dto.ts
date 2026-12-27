@@ -6,12 +6,12 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { EmailEhUnico } from 'src/resources/dto/email-eh-unico.validator';
+import { EmailEhUnico } from '../../../resources/dto/email-eh-unico.validator';
 
 export class CreateCompanyDto {
   @ApiProperty({
-    description: 'Wolf Business Advisor LLC',
-    example: 'Wolf Business Advisor',
+    description: 'Nome comercial ou razão social da empresa.',
+    example: 'Wolf Business Advisor LLC',
     maxLength: 150,
   })
   @IsString()
@@ -65,7 +65,9 @@ export class CreateCompanyDto {
   @IsOptional()
   @IsEmail({}, { message: 'O e-mail informado é inválido' })
   @MaxLength(100)
-  @EmailEhUnico({ message: 'Já existe uma empresa cadastrada com este e-mail' })
+  @EmailEhUnico({
+    message: 'Já existe uma empresa cadastrada com este e-mail',
+  })
   email?: string;
 
   @ApiPropertyOptional({

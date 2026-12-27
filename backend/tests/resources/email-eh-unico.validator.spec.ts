@@ -1,9 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { EmailEhUnicoValidator } from '../../src/resources/dto/email-eh-unico.validator';
 import { CompaniesService } from '../../src/modules/companies/companies.service';
-
 import { getRepositoryToken } from '@nestjs/typeorm';
-
 import { beforeEach, describe, it, expect, jest } from '@jest/globals';
 import { CompanyEntity } from '../../src/database/entities/CompanyEntity';
 
