@@ -1,11 +1,20 @@
-import { Test, INestApplication } from '@nestjs/testing';
-import * as supertest from 'supertest';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
-import { CompaniesController } from '../../../src/modules/companies/companies.controller';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { CompaniesService } from '../../../src/modules/companies/companies.service';
 import { CompanyEntity } from '../../../src/database/entities/CompanyEntity';
 import { CreateCompanyDto } from '../../../src/modules/companies/dto/create-company.dto';
-import { CompanyModule } from '../../../src/modules/companies/companies.module';
+import { CompaniesModule } from '../../../src/modules/companies/companies.module';
+import {
+  jest,
+  beforeAll,
+  afterAll,
+  describe,
+  it,
+  expect,
+  beforeEach,
+} from '@jest/globals';
 
 const mockCompanyRepository = () => ({
   find: jest.fn(),
@@ -21,7 +30,7 @@ let app: INestApplication;
 
 beforeAll(async () => {
   const module = await Test.createTestingModule({
-    imports: [CompanyModule],
+    imports: [CompaniesModule],
     providers: [
       CompaniesService,
       {
@@ -59,7 +68,7 @@ const dtoEmpresa: CreateCompanyDto = {
 describe('Companies Controller - E2E', () => {
   describe('POST /companies', () => {
     it('deveCriarEmpresaComStatus201', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .post('/companies')
         .send(dtoEmpresa)
         .expect(201);
@@ -70,19 +79,19 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar409QuandoEmailDuplicado', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/companies')
         .send({ ...dtoEmpresa, email: 'teste@empresa.com' })
         .expect(201);
 
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/companies')
         .send({ ...dtoEmpresa, email: 'teste@empresa.com' })
         .expect(409);
     });
 
     it('deveRetornar400QuandoNomeNãoForInformado', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/companies')
         .send({ email: 'test@test.com' })
         .expect(400);
@@ -90,14 +99,14 @@ describe('Companies Controller - E2E', () => {
 
     it('deveRetornar400QuandoNomeUltrapassar150Caracteres', async () => {
       const nomeLongo = 'A'.repeat(151);
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/companies')
         .send({ name: nomeLongo, email: 'test@test.com' })
         .expect(400);
     });
 
     it('deveCriarEmpresaSemEmail', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .post('/companies')
         .send({ name: 'Empresa Sem Email' })
         .expect(201);
@@ -106,14 +115,14 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar400QuandoEmailForInvalido', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/companies')
         .send({ name: 'Teste', email: 'nao-e-email' })
         .expect(400);
     });
 
     it('deveRetornar400QuandoExistirPropriedadeNaoPermitida', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/companies')
         .send({ name: 'Teste', __proto__: 'fake' })
         .expect(400);
@@ -122,7 +131,7 @@ describe('Companies Controller - E2E', () => {
 
   describe('GET /companies', () => {
     it('deveListarEmpresasComStatus200', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .get('/companies')
         .expect(200);
 
@@ -130,7 +139,7 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornarArrayVazioQuandoNaoExistiremEmpresas', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .get('/companies')
         .expect(200);
 
@@ -140,7 +149,7 @@ describe('Companies Controller - E2E', () => {
 
   describe('GET /companies/:id', () => {
     it('deveBuscarEmpresaComStatus200', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .get(`/companies/${uuidValido}`)
         .expect(200);
 
@@ -149,21 +158,19 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar404QuandoEmpresaNãoExistir', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/companies/inexistente')
         .expect(404);
     });
 
     it('deveRetornar400QuandoUUIDForInvalido', async () => {
-      await supertest(app.getHttpServer())
-        .get('/companies/not-uuid')
-        .expect(400);
+      await request(app.getHttpServer()).get('/companies/not-uuid').expect(400);
     });
   });
 
   describe('PATCH /companies/:id', () => {
     it('deveAtualizarEmpresaComStatus200', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ name: 'Nome Atualizado' })
         .expect(200);
@@ -172,14 +179,14 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar404QuandoEmpresaNãoExistir', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .patch('/companies/inexistente')
         .send({ name: 'Teste' })
         .expect(404);
     });
 
     it('devePermitirManterOProprioEmail', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ email: 'teste@empresa.com' })
         .expect(200);
@@ -188,14 +195,14 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar409QuandoEmailPertencerAOutraEmpresa', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ email: 'outro@diferente.com' })
         .expect(409);
     });
 
     it('deveAtualizarSomenteCamposEnviados', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ phone: '+5511999999999' })
         .expect(200);
@@ -205,14 +212,14 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar400QuandoEmailForInvalido', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ email: 'invalido' })
         .expect(400);
     });
 
     it('deveRetornar400QuandoExistirPropriedadeNaoPermitida', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ __proto__: 'fake' })
         .expect(400);
@@ -221,7 +228,7 @@ describe('Companies Controller - E2E', () => {
 
   describe('DELETE /companies/:id', () => {
     it('deveDeletarEmpresaComStatus204', async () => {
-      const result = await supertest(app.getHttpServer())
+      const result = await request(app.getHttpServer())
         .delete(`/companies/${uuidValido}`)
         .expect(204);
 
@@ -229,27 +236,27 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar404QuandoEmpresaNãoExistir', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .delete('/companies/inexistente')
         .expect(404);
     });
 
     it('deveRetornar400QuandoUUIDForInvalido', async () => {
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .delete('/companies/invalid-uuid')
         .expect(400);
     });
 
     it('deveExcluirEmpresaCriada', async () => {
-      const createResult = await supertest(app.getHttpServer())
+      const createResult = await request(app.getHttpServer())
         .post('/companies')
         .send({ name: 'Empresa Para Excluir', email: 'teste@excluir.com' });
 
       const uuid = createResult.body.id;
 
-      await supertest(app.getHttpServer())
+      await request(app.getHttpServer())
         .delete(`/companies/${uuid}`)
         .expect(204);
     });
   });
-}
+});
