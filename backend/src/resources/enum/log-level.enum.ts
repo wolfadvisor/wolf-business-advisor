@@ -4,4 +4,5 @@ export enum LogLevel {
   LOG = 'log',
   DEBUG = 'debug',
   VERBOSE = 'verbose',
+  INFO = 'Info',
 }
