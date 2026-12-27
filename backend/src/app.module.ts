@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { LoggerModule } from './resources/logger.module';
+import { CompaniesModule } from './modules/companies/companies.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { LoggerModule } from './resources/logger.module';
         retryDelay: 3000,
       }),
     }),
+    CompaniesModule,
   ],
   controllers: [AppController],
   providers: [],
