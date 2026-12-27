@@ -1,0 +1,3 @@
+{
+  "conventionalCommits.scopes": ["Cria as entidades para migração para o db"]
+}
