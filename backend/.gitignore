@@ -1,6 +1,143 @@
-node_modules
-.env
-.env.example
-.env.test
+
+# ==========================================
+# WOLF BUSINESS ADVISOR API
+# NestJS | TypeScript | TypeORM | PostgreSQL
+# ==========================================
+
+# ------------------------------------------
+# Dependencies
+# ------------------------------------------
+node_modules/
+.pnp/
+.pnp.js
+
+# ------------------------------------------
+# Build and distribution
+# ------------------------------------------
+dist/
 build/
-.vscode
+out/
+*.tsbuildinfo
+
+# ------------------------------------------
+# Environment variables and secrets
+# ------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# ------------------------------------------
+# Logs
+# ------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ------------------------------------------
+# Tests and coverage
+# ------------------------------------------
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+junit.xml
+
+# ------------------------------------------
+# TypeORM / Database local artifacts
+# ------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.backup
+database-data/
+postgres-data/
+
+# ------------------------------------------
+# Uploads and generated files
+# ------------------------------------------
+uploads/*
+!uploads/.gitkeep
+
+storage/*
+!storage/.gitkeep
+
+generated/*
+!generated/.gitkeep
+
+tmp/
+temp/
+*.tmp
+
+# ------------------------------------------
+# Runtime and process files
+# ------------------------------------------
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# ------------------------------------------
+# VS Code
+# ------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ------------------------------------------
+# Operating system
+# ------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------
+# IDEs
+# ------------------------------------------
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ------------------------------------------
+# Cache
+# ------------------------------------------
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+.nest/
+.turbo/
+
+# ------------------------------------------
+# Docker local overrides
+# ------------------------------------------
+docker-compose.override.yml
+
+# ------------------------------------------
+# Miscellaneous
+# ------------------------------------------
+*.orig
+*.rej
+*.swp
+*.swo
+*~
