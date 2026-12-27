@@ -5,9 +5,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { CustomLogger } from './resources/custom.module.service';
 import { LogLevel } from './resources/enum/log-level.enum';
 import { ValidationPipe } from '@nestjs/common';
+import { useContainer } from 'class-validator';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  useContainer(app.select(AppModule), {
+    fallbackOnErrors: true,
+  });
 
   app.setGlobalPrefix('api');
 
