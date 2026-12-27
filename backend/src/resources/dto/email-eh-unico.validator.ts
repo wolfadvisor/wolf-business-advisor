@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
 import {
   registerDecorator,
+  ValidationArguments,
   ValidationOptions,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-import { CompaniesService } from '../../modules/companies/companies.service';
+import { DataSource, EntityTarget, ObjectLiteral } from 'typeorm';
 
 @Injectable()
 @ValidatorConstraint({
@@ -13,31 +15,53 @@ import { CompaniesService } from '../../modules/companies/companies.service';
   async: true,
 })
 export class EmailEhUnicoValidator implements ValidatorConstraintInterface {
-  constructor(private readonly companiesService: CompaniesService) {}
+  constructor(
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
+  ) {}
 
-  async validate(value: string): Promise<boolean> {
-    if (!value) {
+  async validate(value: unknown, args: ValidationArguments): Promise<boolean> {
+    // Campos opcionais não precisam de consulta ao banco.
+    if (value === undefined || value === null || value === '') {
       return true;
     }
 
-    const emailExiste = await this.companiesService.emailExiste(value);
+    if (typeof value !== 'string') {
+      return false;
+    }
 
-    return !emailExiste;
+    const [entity, property] = args.constraints as [
+      EntityTarget<ObjectLiteral>,
+      string,
+    ];
+
+    const repository = this.dataSource.getRepository(entity);
+
+    const quantidade = await repository
+      .createQueryBuilder('registro')
+      .where(`registro.${property} = :value`, { value })
+      .getCount();
+
+    return quantidade === 0;
   }
 
   defaultMessage(): string {
-    return 'Já existe uma empresa cadastrada com este e-mail';
+    return 'Este e-mail já está cadastrado.';
   }
 }
 
-export const EmailEhUnico = (opcoesDeValidacao?: ValidationOptions) => {
-  return (objeto: object, propriedade: string) => {
+export function EmailEhUnico(
+  entity: EntityTarget<ObjectLiteral>,
+  property = 'email',
+  options?: ValidationOptions,
+): PropertyDecorator {
+  return (target: object, propertyName: string | symbol) => {
     registerDecorator({
-      target: objeto.constructor,
-      propertyName: propriedade,
-      options: opcoesDeValidacao,
-      constraints: [],
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options,
+      constraints: [entity, property],
       validator: EmailEhUnicoValidator,
     });
   };
-};
+}

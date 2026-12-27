@@ -1,104 +1,100 @@
-import { Test } from '@nestjs/testing';
+import { DataSource, Repository } from 'typeorm';
+import { ValidationArguments } from 'class-validator';
 import { EmailEhUnicoValidator } from '../../src/resources/dto/email-eh-unico.validator';
-import { CompaniesService } from '../../src/modules/companies/companies.service';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { beforeEach, describe, it, expect, jest } from '@jest/globals';
 import { CompanyEntity } from '../../src/database/entities/CompanyEntity';
+import { beforeEach, describe, it, expect, jest } from '@jest/globals';
 
-const mockCompaniesRepository = () => ({
-  existsBy: jest.fn(),
-});
+describe('EmailEhUnicoValidator', () => {
+  let validator: EmailEhUnicoValidator;
 
-let validator: EmailEhUnicoValidator;
+  const getCountMock = jest.fn<() => Promise<number>>();
+  const whereMock = jest.fn();
+  const createQueryBuilderMock = jest.fn();
 
-beforeEach(async () => {
-  const module = await Test.createTestingModule({
-    providers: [
-      EmailEhUnicoValidator,
-      {
-        provide: getRepositoryToken(CompanyEntity),
-        useValue: mockCompaniesRepository(),
-      },
-      {
-        provide: CompaniesService,
-        useValue: {
-          emailExiste: jest.fn(),
-        },
-      },
-    ],
-  }).compile();
+  const repositoryMock = {
+    createQueryBuilder: createQueryBuilderMock,
+  };
 
-  validator = module.get(EmailEhUnicoValidator);
-});
+  const dataSourceMock = {
+    getRepository: jest.fn(),
+  };
 
-describe('EmailEhUnico Validator', () => {
-  describe('deveRetornarTrueQuandoEmailNaoExiste', () => {
-    it('deve retornar true quando e-mail não existir no banco', async () => {
-      // Arrange
-      const value = 'novo@empresa.com';
-      (validator as any).companiesService.emailExiste.mockResolvedValue(false);
+  const args = {
+    constraints: [CompanyEntity, 'email'],
+    property: 'email',
+  } as ValidationArguments;
 
-      // Act
-      const result = await validator.validate(value);
+  beforeEach(() => {
+    jest.clearAllMocks();
 
-      // Assert
-      expect(result).toBe(true);
+    whereMock.mockReturnValue({
+      getCount: getCountMock,
+    });
+
+    createQueryBuilderMock.mockReturnValue({
+      where: whereMock,
+    });
+
+    dataSourceMock.getRepository.mockReturnValue(repositoryMock);
+
+    validator = new EmailEhUnicoValidator(
+      dataSourceMock as unknown as DataSource,
+    );
+  });
+
+  it('deve retornar true quando email não existir', async () => {
+    getCountMock.mockResolvedValue(0);
+
+    const result = await validator.validate('novo@empresa.com', args);
+
+    expect(result).toBe(true);
+  });
+
+  it('deve retornar false quando email já existir', async () => {
+    getCountMock.mockResolvedValue(1);
+
+    const result = await validator.validate('existente@empresa.com', args);
+
+    expect(result).toBe(false);
+  });
+
+  it('deve retornar true quando email não for informado', async () => {
+    const result = await validator.validate(undefined, args);
+
+    expect(result).toBe(true);
+    expect(dataSourceMock.getRepository).not.toHaveBeenCalled();
+  });
+
+  it('deve consultar o repositório da entidade informada', async () => {
+    getCountMock.mockResolvedValue(0);
+
+    await validator.validate('teste@empresa.com', args);
+
+    expect(dataSourceMock.getRepository).toHaveBeenCalledWith(CompanyEntity);
+  });
+
+  it('deve consultar o campo email com o valor informado', async () => {
+    getCountMock.mockResolvedValue(0);
+
+    await validator.validate('teste@empresa.com', args);
+
+    expect(whereMock).toHaveBeenCalledWith('registro.email = :value', {
+      value: 'teste@empresa.com',
     });
   });
 
-  describe('deveRetornarFalseQuandoEmailJaExiste', () => {
-    it('deve retornar false quando e-mail já existir no banco', async () => {
-      // Arrange
-      const value = 'existente@empresa.com';
-      (validator as any).companiesService.emailExiste.mockResolvedValue(true);
+  it('deve propagar erro inesperado do banco de dados', async () => {
+    getCountMock.mockRejectedValue(new Error('Database error'));
 
-      // Act
-      const result = await validator.validate(value);
-
-      // Assert
-      expect(result).toBe(false);
-    });
+    await expect(validator.validate('teste@empresa.com', args)).rejects.toThrow(
+      'Database error',
+    );
   });
 
-  describe('deveRetornarTrueQuandoEmailNaoFoiInformado', () => {
-    it('deve retornar true quando e-mail não for informado', async () => {
-      // Arrange
-      const value = undefined;
+  it('deve rejeitar valores que não sejam strings', async () => {
+    const result = await validator.validate(123, args);
 
-      // Act
-      const result = await validator.validate(value);
-
-      // Assert
-      expect(result).toBe(true);
-    });
-  });
-
-  describe('deveConsultarCompaniesService', () => {
-    it('deve chamar emailExiste do CompaniesService', async () => {
-      // Arrange
-      const value = 'teste@empresa.com';
-      (validator as any).companiesService.emailExiste.mockResolvedValue(false);
-
-      // Act
-      await validator.validate(value);
-
-      // Assert
-      expect(validator['companiesService'].emailExiste).toHaveBeenCalledWith(
-        value,
-      );
-    });
-  });
-
-  describe('devePropagarErroInesperadoDoRepository', () => {
-    it('deve propagar erro inesperado do repository', async () => {
-      // Arrange
-      const value = 'teste@empresa.com';
-      (validator as any).companiesService.emailExiste.mockRejectedValue(
-        new Error('Database error'),
-      );
-
-      // Act & Assert
-      await expect(validator.validate(value)).rejects.toThrow('Database error');
-    });
+    expect(result).toBe(false);
+    expect(dataSourceMock.getRepository).not.toHaveBeenCalled();
   });
 });

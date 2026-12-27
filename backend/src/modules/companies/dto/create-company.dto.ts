@@ -7,6 +7,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { EmailEhUnico } from '../../../resources/dto/email-eh-unico.validator';
+import { CompanyEntity } from '../../../database/entities/CompanyEntity';
 
 export class CreateCompanyDto {
   @ApiProperty({
@@ -65,7 +66,7 @@ export class CreateCompanyDto {
   @IsOptional()
   @IsEmail({}, { message: 'O e-mail informado é inválido' })
   @MaxLength(100)
-  @EmailEhUnico({
+  @EmailEhUnico(CompanyEntity, 'email', {
     message: 'Já existe uma empresa cadastrada com este e-mail',
   })
   email?: string;

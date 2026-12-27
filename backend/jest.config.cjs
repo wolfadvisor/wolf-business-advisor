@@ -1,7 +1,8 @@
-import type { Config } from '@jest/types';
+/** @type {import('jest').Config} */
 
-const config: Config.InitialOptions = {
+module.exports = {
   preset: 'ts-jest',
+
   testEnvironment: 'node',
 
   transform: {
@@ -14,6 +15,8 @@ const config: Config.InitialOptions = {
   },
 
   roots: ['<rootDir>/tests'],
+
+  testMatch: ['**/*.spec.ts'],
 
   coverageDirectory: '<rootDir>/coverage',
 
@@ -38,5 +41,3 @@ const config: Config.InitialOptions = {
     '^src/(.*)$': '<rootDir>/src/$1',
   },
 };
-
-export default config;

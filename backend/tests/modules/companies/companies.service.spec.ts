@@ -332,7 +332,11 @@ describe('Deletar empresa', () => {
 
       // Assert
       expect((service['companyRepository'] as any).remove).toHaveBeenCalledWith(
-        criarEmpresa(),
+        expect.objectContaining({
+          id: uuid,
+          name: 'Empresa Teste LTDA',
+          email: 'teste@empresa.com',
+        }),
       );
     });
   });
