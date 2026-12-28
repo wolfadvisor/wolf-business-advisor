@@ -22,20 +22,15 @@
         "@typescript-eslint/no-misused-promises": "off",
         "linebreak-style": [
             "error",
-            "windows"
+            "unix"
         ],
         "quotes": [
             "error",
-            "double"
+            "single"
         ],
         "semi": [
             "error",
             "always"
-        ],
-        "overrides": [
-            {
-                "files": ["*.ts"]
-            }
         ]
     }
 }
