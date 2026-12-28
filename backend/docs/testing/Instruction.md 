@@ -1,0 +1,329 @@
+# Fase 7 — Organização dos Testes e Cobertura de 100%
+
+## 1. Contexto e estado atual do projeto
+
+Estamos desenvolvendo o **Wolf Business Advisor API**, utilizando:
+
+- Node.js
+- NestJS
+- TypeScript
+- TypeORM
+- PostgreSQL
+- Jest
+- Supertest
+
+As Fases anteriores foram desenvolvidas, versionadas e atualizadas no GitHub.
+
+**IMPORTANTE:** Os arquivos já foram comitados e estão atualizados no repositório. Portanto, não utilize versões antigas, cópias de outras pastas ou implementações recuperadas de conversas anteriores.
+
+A fonte oficial do projeto é o repositório Git atualmente configurado no ambiente de desenvolvimento.
+
+## 2. Localização obrigatória do projeto
+
+O projeto está localizado no WSL Ubuntu:
+
+```bash
+~/wolf-business-advisor-integracao/backend
+```
+
+Inicie obrigatoriamente com:
+
+```bash
+cd ~/wolf-business-advisor-integracao/backend
+
+pwd
+git status
+git log -5 --oneline
+```
+
+Confirme que está trabalhando na branch correta e que os arquivos locais correspondem à versão atualizada do repositório.
+
+Não crie outro projeto e não trabalhe em diretórios alternativos.
+
+## 3. Arquivos oficiais que devem ser consultados
+
+Antes de qualquer alteração, localize e leia os seguintes arquivos.
+
+### Configuração do projeto
+
+```text
+backend/package.json
+backend/tsconfig.json
+backend/nest-cli.json
+backend/jest.config.cjs
+backend/.env.test
+backend/.gitignore
+```
+
+Observação: `.env.test` deve ser lido localmente, mas suas credenciais não devem ser exibidas em relatórios, logs ou respostas.
+
+### Implementação Companies
+
+```text
+backend/src/modules/companies/
+backend/src/modules/companies/companies.module.ts
+backend/src/modules/companies/companies.service.ts
+backend/src/modules/companies/companies.controller.ts
+backend/src/modules/companies/entities/company.entity.ts
+```
+
+Verifique os caminhos reais antes de assumir que todos esses arquivos existem.
+
+### Testes existentes
+
+```text
+backend/tests/modules/companies/companies.service.spec.ts
+backend/tests/modules/companies/companies.controller.e2e-spec.ts
+backend/tests/resources/email-eh-unico.validator.spec.ts
+```
+
+Localize também outros arquivos de testes existentes:
+
+```bash
+find tests -type f -print | sort
+```
+
+**Regra:** os testes existentes são a referência oficial dos comportamentos esperados. Não alterar, remover, flexibilizar ou substituir testes para conseguir aprovação artificial.
+
+### Banco de dados de testes
+
+Localização do schema:
+
+```text
+backend/database/test/commodities_schema_test.sql
+```
+
+Banco configurado:
+
+```text
+commodities_db_testes_dev
+```
+
+Configuração de conexão esperada:
+
+```text
+DB_HOST=127.0.0.1
+DB_PORT=5434
+DB_DATABASE=commodities_db_testes_dev
+NODE_ENV=test
+```
+
+Não exibir a senha do banco.
+
+Não modificar o banco principal `commodities_db`.
+
+## 4. Objetivo da Fase 7
+
+Organizar a infraestrutura de testes do projeto sem modificar indevidamente a implementação de negócio.
+
+A fase deverá contemplar:
+
+1. Configuração dos scripts de teste no `package.json`.
+2. Organização dos testes unitários e E2E.
+3. Configuração correta do ambiente `.env.test`.
+4. Verificação de conexão com o PostgreSQL de testes.
+5. Execução dos testes de Companies.
+6. Execução dos testes do validator.
+7. Configuração e execução da cobertura.
+8. Verificação de cobertura de 100% no escopo estabelecido.
+
+## 5. Scripts esperados
+
+Avalie a configuração existente antes de implementar.
+
+Os scripts desejados são:
+
+```json
+{
+  "test": "jest",
+  "test:watch": "jest --watch",
+  "test:cov": "jest --coverage",
+  "test:e2e": "jest --config ./test/jest-e2e.json",
+  "test:companies": "jest tests/modules/companies --runInBand"
+}
+```
+
+Esses scripts são uma referência, não uma autorização para substituir configurações existentes sem análise.
+
+Verifique especialmente se o arquivo `test/jest-e2e.json` realmente existe. Não invente caminhos ou configurações.
+
+Preserve a compatibilidade com a versão instalada do Jest.
+
+## 6. Regras para o banco de dados
+
+A configuração de testes deve garantir isolamento.
+
+Obrigatório:
+
+- Utilizar exclusivamente `commodities_db_testes_dev` nos testes que acessam PostgreSQL.
+- Não conectar acidentalmente ao banco principal.
+- Não executar migrations automaticamente sem autorização.
+- Não utilizar `synchronize: true`.
+- Não executar operações destrutivas.
+- Não recriar tabelas existentes.
+- Não modificar constraints, índices ou relacionamentos.
+
+Os testes unitários do CompaniesService devem continuar utilizando mocks do TypeORM.
+
+Os testes E2E que acessarem PostgreSQL devem validar previamente a configuração da conexão e a identidade do banco.
+
+Se houver qualquer risco de conexão com o banco principal, interrompa a execução e solicite orientação.
+
+## 7. Cobertura de testes
+
+A meta é:
+
+| Métrica | Meta |
+|---|---:|
+| Statements | 100% |
+| Branches | 100% |
+| Functions | 100% |
+| Lines | 100% |
+
+A cobertura deve considerar os arquivos efetivamente definidos no `jest.config.cjs`.
+
+Não reduzir thresholds.
+
+Não excluir arquivos do escopo apenas para atingir 100%.
+
+Não introduzir testes artificiais que não validem comportamentos reais.
+
+Caso a cobertura não atinja 100%, apresente:
+
+- Arquivo responsável.
+- Linha ou branch não coberta.
+- Motivo da ausência de cobertura.
+- Teste necessário para cobrir o comportamento.
+
+Não alterar testes existentes sem autorização.
+
+## 8. Sequência obrigatória de execução
+
+Execute uma etapa por vez.
+
+### Etapa 1 — Diagnóstico
+
+Leia os arquivos de configuração, implementação e testes.
+
+Apresente a estrutura real encontrada.
+
+### Etapa 2 — Configuração
+
+Ajuste somente os scripts e configurações necessários.
+
+Não alterar regras de negócio.
+
+### Etapa 3 — Testes unitários
+
+Execute:
+
+```bash
+npx jest tests/modules/companies/companies.service.spec.ts --runInBand --verbose
+
+npx jest tests/resources/email-eh-unico.validator.spec.ts --runInBand --verbose
+```
+
+Apresente o resultado real.
+
+### Etapa 4 — Cobertura
+
+Execute:
+
+```bash
+npx jest \
+  tests/modules/companies/companies.service.spec.ts \
+  tests/resources/email-eh-unico.validator.spec.ts \
+  --runInBand \
+  --coverage \
+  --coverageReporters=text \
+  --coverageReporters=lcov
+```
+
+### Etapa 5 — Testes E2E
+
+Verifique a configuração e execute os testes E2E existentes, utilizando exclusivamente o banco isolado.
+
+Não corrigir falhas modificando os testes para contornar problemas de implementação.
+
+### Etapa 6 — Compilação
+
+Execute:
+
+```bash
+npx tsc --noEmit
+
+npm run build
+```
+
+### Etapa 7 — Revisão Git
+
+Execute:
+
+```bash
+git diff --check
+git status --short
+git diff --stat
+git diff
+```
+
+Apresente também os arquivos novos, pois arquivos não rastreados não aparecem no `git diff` convencional.
+
+## 9. Controle de escopo
+
+Não avançar para a próxima fase automaticamente.
+
+Não implementar novos módulos.
+
+Não modificar CompaniesService, entidades, controllers ou banco de dados sem demonstrar a necessidade e obter autorização quando a mudança ultrapassar o escopo da Fase 7.
+
+Não executar:
+
+```bash
+git add
+git commit
+git push
+```
+
+O projeto já possui histórico de commits atualizado.
+
+Se forem necessárias novas alterações, apresente primeiro o diff para revisão.
+
+## 10. Critérios de conclusão
+
+A Fase 7 somente poderá ser considerada concluída quando:
+
+- Scripts de teste estiverem configurados e funcionando.
+- Testes unitários estiverem passando.
+- Testes E2E estiverem validados ou suas limitações documentadas.
+- Cobertura atingir 100% nas quatro métricas do escopo definido.
+- TypeScript compilar sem erros.
+- Build NestJS concluir sem erros.
+- Banco principal permanecer intacto.
+- Alterações estiverem documentadas e revisadas.
+
+## 11. Relatório final obrigatório
+
+Apresente:
+
+1. Estrutura de arquivos encontrada.
+2. Arquivos modificados e criados.
+3. Scripts configurados.
+4. Resultado individual dos testes.
+5. Resultado dos testes E2E.
+6. Relatório de cobertura.
+7. Resultado do TypeScript.
+8. Resultado do build.
+9. Resultado da revisão Git.
+10. Pendências e riscos identificados.
+
+**Não execute commit sem autorização expressa.**
+
+---
+
+**INSTRUÇÃO FINAL**
+
+Comece exclusivamente pela Etapa 1 — Diagnóstico.
+
+Não faça alterações antes de apresentar a estrutura real dos arquivos e confirmar que está trabalhando na versão atualizada e comitada do Wolf Business Advisor API.
+
+Se algum arquivo necessário não for encontrado, interrompa a etapa correspondente e informe sua localização esperada e o resultado da busca. Não invente arquivos nem presuma configurações.
