@@ -10,13 +10,15 @@ import { IncotermEntity } from '../../database/entities/incoterm.entity';
 import { CreateIncotermDto } from './dto/create-incoterm.dto';
 import { UpdateIncotermDto } from './dto/update-incoterm.dto';
 import { ResponseIncotermDto } from './dto/response-incoterm.dto';
+import { CustomLogger } from '../../resources/custom.module.service';
+import { LogLevel } from 'src/resources/enum/log-level.enum';
 
 @Injectable()
 export class IncotermsService {
   constructor(
     @InjectRepository(IncotermEntity)
     private readonly incotermRepository: Repository<IncotermEntity>,
-    @Inject('CustomLogger') private readonly logger: any,
+    @Inject('CustomLogger') private readonly logger: CustomLogger,
   ) {}
 
   private normalizarCodigo(code: string): string {
@@ -42,6 +44,22 @@ export class IncotermsService {
 
     const result = await this.incotermRepository.save(entity);
 
+    await this.logger.registrar(
+      LogLevel.WARN,
+      'IncotermsService',
+      'INCOTERM_CREATED',
+      'Inclusão excepcional de Incoterm no catálogo Incoterms® 2020.',
+      {
+        incotermId: result.id,
+        code: result.code,
+        description: result.description,
+        category: result.category,
+        version: 'Incoterms 2020',
+        operation: 'CREATE',
+        requiresReview: true,
+      },
+    );
+
     return {
       id: result.id,
       code: result.code,
@@ -53,8 +71,32 @@ export class IncotermsService {
   async buscarPorId(id: string): Promise<ResponseIncotermDto> {
     const incoterm = await this.incotermRepository.findOneBy({ id });
     if (!incoterm) {
+      await this.logger.registrar(
+        LogLevel.WARN,
+        'IncotermsService',
+        'INCOTERM_NOT_FOUND',
+        'Tentativa de consulta de Incoterm inexistente.',
+        {
+          incotermId: id,
+          version: 'Incoterms 2020',
+          operation: 'READ',
+        },
+      );
       throw new NotFoundException('NotFoundException: Incoterm não encontrado');
     }
+    await this.logger.registrar(
+      LogLevel.LOG,
+      'IncotermsService',
+      'INCOTERM_FOUND',
+      'Incoterm consultado com sucesso.',
+      {
+        incotermId: incoterm.id,
+        code: incoterm.code,
+        version: 'Incoterms 2020',
+        operation: 'READ',
+      },
+    );
+
     return {
       id: incoterm.id,
       code: incoterm.code,
@@ -65,6 +107,17 @@ export class IncotermsService {
 
   async listar(): Promise<ResponseIncotermDto[]> {
     const incoterms = await this.incotermRepository.find();
+    await this.logger.registrar(
+      LogLevel.LOG,
+      'IncotermsService',
+      'INCOTERMS_LISTED',
+      'Consulta da lista de Incoterms realizada com sucesso.',
+      {
+        total: incoterms.length,
+        version: 'Incoterms 2020',
+        operation: 'LIST',
+      },
+    );
     return incoterms.map((i) => ({
       id: i.id,
       code: i.code,
@@ -79,6 +132,17 @@ export class IncotermsService {
   ): Promise<ResponseIncotermDto> {
     const existingIncoterm = await this.incotermRepository.findOneBy({ id });
     if (!existingIncoterm) {
+      await this.logger.registrar(
+        LogLevel.WARN,
+        'IncotermsService',
+        'INCOTERM_NOT_FOUND',
+        'Tentativa de atualização de Incoterm inexistente.',
+        {
+          incotermId: id,
+          version: 'Incoterms 2020',
+          operation: 'UPDATE',
+        },
+      );
       throw new NotFoundException('NotFoundException: Incoterm não encontrado');
     }
 
@@ -92,6 +156,18 @@ export class IncotermsService {
         code: codeToCheck,
       });
       if (codeExists) {
+        await this.logger.registrar(
+          LogLevel.WARN,
+          'IncotermsService',
+          'INCOTERM_DUPLICATE',
+          'Tentativa de atualização com código de Incoterm já cadastrado.',
+          {
+            incotermId: id,
+            attemptedCode: codeToCheck,
+            version: 'Incoterms 2020',
+            operation: 'UPDATE',
+          },
+        );
         throw new ConflictException(
           'ConflictException: Já existe um incoterm cadastrado com este código',
         );
@@ -110,6 +186,21 @@ export class IncotermsService {
     const result = await this.incotermRepository.save(
       updateData as IncotermEntity,
     );
+    await this.logger.registrar(
+      LogLevel.WARN,
+      'IncotermsService',
+      'INCOTERM_UPDATED',
+      'Alteração excepcional de Incoterm no catálogo Incoterms® 2020.',
+      {
+        incotermId: result.id,
+        code: result.code,
+        description: result.description,
+        category: result.category,
+        version: 'Incoterms 2020',
+        operation: 'UPDATE',
+        requiresReview: true,
+      },
+    );
 
     return {
       id: result.id,
@@ -122,11 +213,37 @@ export class IncotermsService {
   async deletar(id: string): Promise<void> {
     const existingIncoterm = await this.incotermRepository.findOneBy({ id });
     if (!existingIncoterm) {
+      await this.logger.registrar(
+        LogLevel.WARN,
+        'IncotermsService',
+        'INCOTERM_NOT_FOUND',
+        'Tentativa de exclusão de Incoterm inexistente.',
+        {
+          incotermId: id,
+          version: 'Incoterms 2020',
+          operation: 'DELETE',
+        },
+      );
       throw new NotFoundException('NotFoundException: Incoterm não encontrado');
     }
 
     try {
       await this.incotermRepository.remove(existingIncoterm);
+      await this.logger.registrar(
+        LogLevel.WARN,
+        'IncotermsService',
+        'INCOTERM_DELETED',
+        'Exclusão excepcional de Incoterm do catálogo Incoterms® 2020.',
+        {
+          incotermId: existingIncoterm.id,
+          code: existingIncoterm.code,
+          description: existingIncoterm.description,
+          category: existingIncoterm.category,
+          version: 'Incoterms 2020',
+          operation: 'DELETE',
+          requiresReview: true,
+        },
+      );
     } catch (error) {
       if ((error as any).code === '23503') {
         throw new ConflictException(
