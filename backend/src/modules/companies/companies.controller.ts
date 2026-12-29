@@ -7,6 +7,7 @@ import {
   Body,
   Param,
   HttpCode,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 
 import {
@@ -88,7 +89,9 @@ export class CompaniesController {
   @ApiNotFoundResponse({
     description: 'Empresa não encontrada.',
   })
-  async buscarPorId(@Param('id') id: string): Promise<ResponseCompanyDto> {
+  async buscarPorId(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ): Promise<ResponseCompanyDto> {
     return this.companiesService.buscarPorId(id);
   }
 
@@ -118,7 +121,7 @@ export class CompaniesController {
     description: 'E-mail já pertence a outra empresa.',
   })
   async atualizar(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: UpdateCompanyDto,
   ): Promise<ResponseCompanyDto> {
     return this.companiesService.atualizar(id, dto);
@@ -147,7 +150,9 @@ export class CompaniesController {
   @ApiConflictResponse({
     description: 'Empresa possui relacionamentos e não pode ser excluída.',
   })
-  async deletar(@Param('id') id: string): Promise<void> {
+  async deletar(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ): Promise<void> {
     return this.companiesService.deletar(id);
   }
 }

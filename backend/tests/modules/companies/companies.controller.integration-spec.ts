@@ -1,11 +1,15 @@
 import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import { INestApplication } from '@nestjs/common';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { CompaniesService } from '../../../src/modules/companies/companies.service';
-import { CompanyEntity } from '../../../src/database/entities/CompanyEntity';
-import { CreateCompanyDto } from '../../../src/modules/companies/dto/create-company.dto';
-import { CompaniesModule } from '../../../src/modules/companies/companies.module';
+import request = require('supertest');
+
+import {
+  INestApplication,
+  ValidationPipe,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+
+import { useContainer } from 'class-validator';
+
 import {
   jest,
   beforeAll,
@@ -16,44 +20,13 @@ import {
   beforeEach,
 } from '@jest/globals';
 
-const mockCompanyRepository = () => ({
-  find: jest.fn(),
-  findOneBy: jest.fn(),
-  existsBy: jest.fn(),
-  create: jest.fn(),
-  save: jest.fn(),
-  remove: jest.fn(),
-  delete: jest.fn(),
-});
-
-let app: INestApplication;
-
-beforeAll(async () => {
-  const module = await Test.createTestingModule({
-    imports: [CompaniesModule],
-    providers: [
-      CompaniesService,
-      {
-        provide: getRepositoryToken(CompanyEntity),
-        useValue: mockCompanyRepository(),
-      },
-    ],
-  }).compile();
-
-  app = module.createNestApplication();
-  app.enableCors();
-  await app.init();
-});
-
-afterAll(async () => {
-  await app.close();
-});
-
-beforeEach(() => {
-  // No-op
-});
+import { CompaniesController } from '../../../src/modules/companies/companies.controller';
+import { CompaniesService } from '../../../src/modules/companies/companies.service';
+import { EmailEhUnicoValidator } from '../../../src/resources/dto/email-eh-unico.validator';
+import { CreateCompanyDto } from 'src/modules/companies/dto/create-company.dto';
 
 const uuidValido = '550e8400-e29b-41d4-a716-446655440000';
+const uuidInexistente = '650e8400-e29b-41d4-a716-446655440001';
 
 const dtoEmpresa: CreateCompanyDto = {
   name: 'Nova Empresa',
@@ -64,6 +37,114 @@ const dtoEmpresa: CreateCompanyDto = {
   email: 'novo@empresa.com',
   phone: '+5511987654321',
 };
+
+const empresaPadrao = {
+  id: uuidValido,
+  name: 'Empresa Teste',
+  address: 'Endereço teste',
+  country: 'Brasil',
+  companyRegistrationNumber: '12345678',
+  taxNumber: '123456789',
+  email: 'teste@empresa.com',
+  phone: '+5511999999999',
+};
+
+// Simulação do CompaniesService
+const companiesServiceMock = {
+  criar: jest.fn<(...args: any[]) => Promise<any>>(),
+
+  listar: jest.fn<(...args: any[]) => Promise<any>>(),
+
+  buscarPorId: jest.fn<(...args: any[]) => Promise<any>>(),
+
+  atualizar: jest.fn<(...args: any[]) => Promise<any>>(),
+
+  deletar: jest.fn<(...args: any[]) => Promise<any>>(),
+};
+
+// Simulação do validador que normalmente depende do DataSource
+const emailEhUnicoValidatorMock = {
+  validate: jest
+    .fn<(...args: any[]) => Promise<boolean>>()
+    .mockResolvedValue(true),
+
+  defaultMessage: jest.fn(
+    () => 'Já existe uma empresa cadastrada com este e-mail',
+  ),
+};
+
+let app: INestApplication;
+
+beforeAll(async () => {
+  const moduleRef = await Test.createTestingModule({
+    controllers: [CompaniesController],
+
+    providers: [
+      {
+        provide: CompaniesService,
+        useValue: companiesServiceMock,
+      },
+      {
+        provide: EmailEhUnicoValidator,
+        useValue: emailEhUnicoValidatorMock,
+      },
+    ],
+  }).compile();
+
+  // Permite que o class-validator utilize o provider simulado
+  useContainer(moduleRef, {
+    fallbackOnErrors: true,
+  });
+
+  app = moduleRef.createNestApplication();
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
+
+  app.enableCors();
+
+  await app.init();
+});
+
+afterAll(async () => {
+  if (app) {
+    await app.close();
+  }
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+
+  companiesServiceMock.criar.mockImplementation(
+    async (dto: CreateCompanyDto) => ({
+      ...empresaPadrao,
+      ...dto,
+      id: uuidValido,
+    }),
+  );
+
+  companiesServiceMock.listar.mockResolvedValue([]);
+
+  companiesServiceMock.buscarPorId.mockResolvedValue({
+    ...empresaPadrao,
+  });
+
+  companiesServiceMock.atualizar.mockImplementation(
+    async (_id: string, dto: Partial<CreateCompanyDto>) => ({
+      ...empresaPadrao,
+      ...dto,
+    }),
+  );
+
+  companiesServiceMock.deletar.mockResolvedValue(undefined);
+
+  emailEhUnicoValidatorMock.validate.mockResolvedValue(true);
+});
 
 describe('Companies Controller - E2E', () => {
   describe('POST /companies', () => {
@@ -79,6 +160,14 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar409QuandoEmailDuplicado', async () => {
+      companiesServiceMock.criar
+        .mockResolvedValueOnce({
+          ...empresaPadrao,
+          email: 'teste@empresa.com',
+        })
+        .mockRejectedValueOnce(
+          new ConflictException('Já existe uma empresa com este e-mail'),
+        );
       await request(app.getHttpServer())
         .post('/companies')
         .send({ ...dtoEmpresa, email: 'teste@empresa.com' })
@@ -124,7 +213,7 @@ describe('Companies Controller - E2E', () => {
     it('deveRetornar400QuandoExistirPropriedadeNaoPermitida', async () => {
       await request(app.getHttpServer())
         .post('/companies')
-        .send({ name: 'Teste', __proto__: 'fake' })
+        .send({ name: 'Teste', extras: 'fake' })
         .expect(400);
     });
   });
@@ -158,8 +247,12 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar404QuandoEmpresaNãoExistir', async () => {
+      companiesServiceMock.buscarPorId.mockRejectedValueOnce(
+        new NotFoundException('Empresa não encontrada'),
+      );
+
       await request(app.getHttpServer())
-        .get('/companies/inexistente')
+        .get(`/companies/${uuidInexistente}`)
         .expect(404);
     });
 
@@ -179,8 +272,12 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar404QuandoEmpresaNãoExistir', async () => {
+      companiesServiceMock.atualizar.mockRejectedValueOnce(
+        new NotFoundException('Empresa não encontrada'),
+      );
+
       await request(app.getHttpServer())
-        .patch('/companies/inexistente')
+        .patch(`/companies/${uuidInexistente}`)
         .send({ name: 'Teste' })
         .expect(404);
     });
@@ -195,6 +292,10 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar409QuandoEmailPertencerAOutraEmpresa', async () => {
+      companiesServiceMock.atualizar.mockRejectedValueOnce(
+        new ConflictException('E-mail já pertence a outra empresa'),
+      );
+
       await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
         .send({ email: 'outro@diferente.com' })
@@ -221,7 +322,7 @@ describe('Companies Controller - E2E', () => {
     it('deveRetornar400QuandoExistirPropriedadeNaoPermitida', async () => {
       await request(app.getHttpServer())
         .patch(`/companies/${uuidValido}`)
-        .send({ __proto__: 'fake' })
+        .send({ extra: 'fake' })
         .expect(400);
     });
   });
@@ -236,8 +337,12 @@ describe('Companies Controller - E2E', () => {
     });
 
     it('deveRetornar404QuandoEmpresaNãoExistir', async () => {
+      companiesServiceMock.deletar.mockRejectedValueOnce(
+        new NotFoundException('Empresa não encontrada'),
+      );
+
       await request(app.getHttpServer())
-        .delete('/companies/inexistente')
+        .delete(`/companies/${uuidInexistente}`)
         .expect(404);
     });
 
