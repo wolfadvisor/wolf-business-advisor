@@ -1,20 +1,25 @@
-import {
-  Column,
-  Entity,
-  PrimaryColumn,
-} from 'typeorm';
+import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity({ name: 'incoterms' })
 export class IncotermEntity {
   @PrimaryColumn('uuid')
   id!: string;
 
-  @Column()
+  @Column({
+    type: 'varchar',
+    length: 3,
+  })
   code!: string;
 
-  @Column({ nullable: true })
+  @Column({
+    type: 'text',
+    nullable: true,
+  })
   description!: string | null;
 
-  @Column()
+  @Column({
+    type: 'varchar',
+    length: 50,
+  })
   category!: string;
 }
