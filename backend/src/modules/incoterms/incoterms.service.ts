@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   NotFoundException,
   ConflictException,
@@ -15,11 +16,17 @@ export class IncotermsService {
   constructor(
     @InjectRepository(IncotermEntity)
     private readonly incotermRepository: Repository<IncotermEntity>,
+    @Inject('CustomLogger') private readonly logger: any,
   ) {}
 
+  private normalizarCodigo(code: string): string {
+    return code.trim().toUpperCase();
+  }
+
   async criar(request: CreateIncotermDto): Promise<ResponseIncotermDto> {
+    const code = this.normalizarCodigo(request.code);
     const codeExists = await this.incotermRepository.existsBy({
-      code: request.code,
+      code,
     });
     if (codeExists) {
       throw new ConflictException(
@@ -28,7 +35,7 @@ export class IncotermsService {
     }
 
     const entity = this.incotermRepository.create({
-      code: request.code,
+      code,
       description: request.description,
       category: request.category,
     } as IncotermEntity);
@@ -80,8 +87,9 @@ export class IncotermsService {
       (request as any).code !== undefined &&
       (request as any).code !== existingIncoterm.code
     ) {
+      const codeToCheck = this.normalizarCodigo((request as any).code);
       const codeExists = await this.incotermRepository.existsBy({
-        code: (request as any).code,
+        code: codeToCheck,
       });
       if (codeExists) {
         throw new ConflictException(
@@ -93,7 +101,7 @@ export class IncotermsService {
     // Permitir manter o próprio código durante atualização
     const updateData: any = { ...existingIncoterm };
     if ((request as any).code !== undefined)
-      updateData.code = (request as any).code;
+      updateData.code = this.normalizarCodigo((request as any).code);
     if ((request as any).description !== undefined)
       updateData.description = (request as any).description;
     if ((request as any).category !== undefined)
