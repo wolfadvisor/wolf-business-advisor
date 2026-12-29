@@ -26,6 +26,10 @@ beforeEach(async () => {
         provide: getRepositoryToken(IncotermEntity),
         useValue: mockIncotermRepository(),
       },
+      {
+        provide: 'CustomLogger',
+        useValue: { registrar: jest.fn() },
+      },
     ],
   }).compile();
 
