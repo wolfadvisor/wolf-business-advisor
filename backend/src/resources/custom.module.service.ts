@@ -32,7 +32,7 @@ export class CustomLogger {
     };
     const mensagemConsole = this.consoleFormatter.format(logEvent);
     console.log(mensagemConsole);
-    const mensagemJson = this.consoleFormatter.format(logEvent);
+    const mensagemJson = this.jsonFormatter.format(logEvent);
     await this.logFileService.gravar(
       this.selecionarArquivo(level),
       mensagemJson,
