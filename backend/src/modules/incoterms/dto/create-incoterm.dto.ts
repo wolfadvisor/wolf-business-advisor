@@ -16,6 +16,9 @@ export class CreateIncotermDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(10)
+  @IsIn(['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'], {
+    message: 'Código de incoterm inválido',
+  })
   code!: string;
 
   @ApiProperty({
