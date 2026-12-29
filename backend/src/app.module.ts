@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { LoggerModule } from './resources/logger.module';
 import { CompaniesModule } from './modules/companies/companies.module';
+import { IncotermsModule } from './modules/incoterms/incoterms.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { CompaniesModule } from './modules/companies/companies.module';
       }),
     }),
     CompaniesModule,
+    IncotermsModule,
   ],
   controllers: [AppController],
   providers: [],
