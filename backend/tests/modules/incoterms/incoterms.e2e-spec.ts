@@ -1,45 +1,84 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-
-import { afterEach, beforeEach, jest } from '@jest/globals';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import request = require('supertest');
 
-import { IncotermsModule } from 'src/modules/incoterms/incoterms.module';
-import { IncotermEntity } from 'src/database/entities/incoterm.entity';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 
-let app: INestApplication;
+import { IncotermsController } from '../../../src/modules/incoterms/incoterms.controller';
+import { IncotermsService } from '../../../src/modules/incoterms/incoterms.service';
+import { IncotermEntity } from '../../../src/database/entities/incoterm.entity';
 
-const mockIncotermRepository = () => ({
-  find: jest.fn(),
-  findOneBy: jest.fn(),
-  existsBy: jest.fn(),
-  create: jest.fn(),
-  save: jest.fn(),
-  remove: jest.fn(),
-});
+describe('Incoterms (e2e)', () => {
+  let app: INestApplication;
 
-type MockIncotermRepository = ReturnType<typeof mockIncotermRepository>;
+  type MockIncotermRepository = {
+    find: jest.Mock<Repository<IncotermEntity>['find']>;
+    findOneBy: jest.Mock<Repository<IncotermEntity>['findOneBy']>;
+    existsBy: jest.Mock<Repository<IncotermEntity>['existsBy']>;
+    create: jest.Mock<Repository<IncotermEntity>['create']>;
+    save: jest.Mock<Repository<IncotermEntity>['save']>;
+    remove: jest.Mock<Repository<IncotermEntity>['remove']>;
+  };
 
-let incotermRepository: MockIncotermRepository;
+  const mockIncotermRepository = (): MockIncotermRepository => ({
+    find: jest.fn<Repository<IncotermEntity>['find']>(),
+    findOneBy: jest.fn<Repository<IncotermEntity>['findOneBy']>(),
+    existsBy: jest.fn<Repository<IncotermEntity>['existsBy']>(),
+    create: jest.fn<Repository<IncotermEntity>['create']>(),
+    save: jest.fn<Repository<IncotermEntity>['save']>(),
+    remove: jest.fn<Repository<IncotermEntity>['remove']>(),
+  });
 
-beforeEach(async () => {
-  incotermRepository = mockIncotermRepository();
+  const mockCustomLogger = {
+    registrar: jest.fn(),
+  };
 
-  const moduleFixture = await Test.createTestingModule({
-    imports: [IncotermsModule],
-  })
-    .overrideProvider(getRepositoryToken(IncotermEntity))
-    .useValue(incotermRepository)
-    .compile();
+  let incotermRepository: MockIncotermRepository;
 
-  app = moduleFixture.createNestApplication();
+  beforeEach(async () => {
+    incotermRepository = mockIncotermRepository();
 
-  // O prefixo deve corresponder à configuração usada na aplicação.
-  app.setGlobalPrefix('api');
+    const moduleFixture = await Test.createTestingModule({
+      controllers: [IncotermsController],
+      providers: [
+        IncotermsService,
+        {
+          provide: getRepositoryToken(IncotermEntity),
+          useValue: incotermRepository,
+        },
+        {
+          provide: 'CustomLogger',
+          useValue: mockCustomLogger,
+        },
+      ],
+    }).compile();
 
-  await app.init();
-});
+    app = moduleFixture.createNestApplication();
 
-afterEach(async () => {
-  await app.close();
+    app.setGlobalPrefix('api');
+
+    await app.init();
+  });
+
+  afterEach(async () => {
+    await app?.close();
+  });
+
+  it('GET /api/incoterms deve retornar lista de incoterms', async () => {
+    incotermRepository.find.mockResolvedValue([]);
+
+    await request(app.getHttpServer())
+      .get('/api/incoterms')
+      .expect(200)
+      .expect([]);
+  });
 });
