@@ -131,6 +131,7 @@ export class IncotermsService {
     request: UpdateIncotermDto,
   ): Promise<ResponseIncotermDto> {
     const existingIncoterm = await this.incotermRepository.findOneBy({ id });
+
     if (!existingIncoterm) {
       await this.logger.registrar(
         LogLevel.WARN,
@@ -143,49 +144,51 @@ export class IncotermsService {
           operation: 'UPDATE',
         },
       );
+
       throw new NotFoundException('NotFoundException: Incoterm não encontrado');
     }
 
-    // Verificar código duplicado (excluindo o próprio registro sendo atualizado)
-    if (
-      (request as any).code !== undefined &&
-      (request as any).code !== existingIncoterm.code
-    ) {
-      const codeToCheck = this.normalizarCodigo((request as any).code);
-      const codeExists = await this.incotermRepository.existsBy({
-        code: codeToCheck,
-      });
-      if (codeExists) {
-        await this.logger.registrar(
-          LogLevel.WARN,
-          'IncotermsService',
-          'INCOTERM_DUPLICATE',
-          'Tentativa de atualização com código de Incoterm já cadastrado.',
-          {
-            incotermId: id,
-            attemptedCode: codeToCheck,
-            version: 'Incoterms 2020',
-            operation: 'UPDATE',
-          },
-        );
-        throw new ConflictException(
-          'ConflictException: Já existe um incoterm cadastrado com este código',
-        );
+    if (request.code !== undefined) {
+      const codeToUpdate = this.normalizarCodigo(request.code);
+
+      if (codeToUpdate !== existingIncoterm.code) {
+        const codeExists = await this.incotermRepository.existsBy({
+          code: codeToUpdate,
+        });
+
+        if (codeExists) {
+          await this.logger.registrar(
+            LogLevel.WARN,
+            'IncotermsService',
+            'INCOTERM_DUPLICATE',
+            'Tentativa de atualização com código de Incoterm já cadastrado.',
+            {
+              incotermId: id,
+              attemptedCode: codeToUpdate,
+              version: 'Incoterms 2020',
+              operation: 'UPDATE',
+            },
+          );
+
+          throw new ConflictException(
+            'ConflictException: Já existe um incoterm cadastrado com este código',
+          );
+        }
       }
+
+      existingIncoterm.code = codeToUpdate;
     }
 
-    // Permitir manter o próprio código durante atualização
-    const updateData: any = { ...existingIncoterm };
-    if ((request as any).code !== undefined)
-      updateData.code = this.normalizarCodigo((request as any).code);
-    if ((request as any).description !== undefined)
-      updateData.description = (request as any).description;
-    if ((request as any).category !== undefined)
-      updateData.category = (request as any).category;
+    if (request.description !== undefined) {
+      existingIncoterm.description = request.description;
+    }
 
-    const result = await this.incotermRepository.save(
-      updateData as IncotermEntity,
-    );
+    if (request.category !== undefined) {
+      existingIncoterm.category = request.category;
+    }
+
+    const result = await this.incotermRepository.save(existingIncoterm);
+
     await this.logger.registrar(
       LogLevel.WARN,
       'IncotermsService',
@@ -207,11 +210,12 @@ export class IncotermsService {
       code: result.code,
       description: result.description,
       category: result.category,
-    } as ResponseIncotermDto;
+    };
   }
 
   async deletar(id: string): Promise<void> {
     const existingIncoterm = await this.incotermRepository.findOneBy({ id });
+
     if (!existingIncoterm) {
       await this.logger.registrar(
         LogLevel.WARN,
@@ -224,38 +228,44 @@ export class IncotermsService {
           operation: 'DELETE',
         },
       );
+
       throw new NotFoundException('NotFoundException: Incoterm não encontrado');
     }
 
     try {
       await this.incotermRepository.remove(existingIncoterm);
-      await this.logger.registrar(
-        LogLevel.WARN,
-        'IncotermsService',
-        'INCOTERM_DELETED',
-        'Exclusão excepcional de Incoterm do catálogo Incoterms® 2020.',
-        {
-          incotermId: existingIncoterm.id,
-          code: existingIncoterm.code,
-          description: existingIncoterm.description,
-          category: existingIncoterm.category,
-          version: 'Incoterms 2020',
-          operation: 'DELETE',
-          requiresReview: true,
-        },
-      );
-    } catch (error) {
-      if ((error as any).code === '23503') {
-        throw new ConflictException(
-          'ConflictException: Não é possível excluir o incoterm porque ele possui relacionamentos com contratos',
-        );
+    } catch (error: unknown) {
+      if (typeof error === 'object' && error !== null && 'code' in error) {
+        if (error.code === '23503') {
+          throw new ConflictException(
+            'ConflictException: Não é possível excluir o incoterm porque ele possui relacionamentos com contratos',
+          );
+        }
+
+        if (error.code === '23505') {
+          throw new ConflictException(
+            'ConflictException: Violacão de índice único ao excluir',
+          );
+        }
       }
-      if ((error as any).code === '23505') {
-        throw new ConflictException(
-          'ConflictException: Violacão de índice único ao excluir',
-        );
-      }
+
       throw error;
     }
+
+    await this.logger.registrar(
+      LogLevel.WARN,
+      'IncotermsService',
+      'INCOTERM_DELETED',
+      'Exclusão excepcional de Incoterm do catálogo Incoterms® 2020.',
+      {
+        incotermId: existingIncoterm.id,
+        code: existingIncoterm.code,
+        description: existingIncoterm.description,
+        category: existingIncoterm.category,
+        version: 'Incoterms 2020',
+        operation: 'DELETE',
+        requiresReview: true,
+      },
+    );
   }
 }

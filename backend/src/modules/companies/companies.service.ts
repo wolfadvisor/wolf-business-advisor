@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 import { CompanyEntity } from '../../database/entities/CompanyEntity';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { ResponseCompanyDto } from './dto/response-company.dto';
+import { UpdateCompanyDto } from './dto/update-company.dto';
 
 @Injectable()
 export class CompaniesService {
@@ -90,8 +91,12 @@ export class CompaniesService {
     };
   }
 
-  async atualizar(id: string, request: any): Promise<ResponseCompanyDto> {
+  async atualizar(
+    id: string,
+    request: UpdateCompanyDto,
+  ): Promise<ResponseCompanyDto> {
     const existingCompany = await this.companyRepository.findOneBy({ id });
+
     if (!existingCompany) {
       throw new NotFoundException('NotFoundException: Empresa nao encontrada');
     }
@@ -100,6 +105,7 @@ export class CompaniesService {
       const emailExists = await this.companyRepository.existsBy({
         email: request.email,
       });
+
       if (emailExists) {
         throw new ConflictException(
           'ConflictException: Ja existe uma empresa cadastrada com este e-mail',
@@ -107,20 +113,10 @@ export class CompaniesService {
       }
     }
 
-    const updateData: any = { ...existingCompany };
-    if (request.name !== undefined) updateData.name = request.name;
-    if (request.address !== undefined) updateData.address = request.address;
-    if (request.country !== undefined) updateData.country = request.country;
-    if (request.companyRegistrationNumber !== undefined)
-      updateData.companyRegistrationNumber = request.companyRegistrationNumber;
-    if (request.taxNumber !== undefined)
-      updateData.taxNumber = request.taxNumber;
-    if (request.email !== undefined) updateData.email = request.email;
-    if (request.phone !== undefined) updateData.phone = request.phone;
+    Object.assign(existingCompany, request);
 
-    const result = await this.companyRepository.save(
-      updateData as CompanyEntity,
-    );
+    const result = await this.companyRepository.save(existingCompany);
+
     return {
       id: result.id,
       name: result.name,
@@ -131,23 +127,30 @@ export class CompaniesService {
       email: result.email,
       phone: result.phone,
       createdAt: result.createdAt,
-    } as ResponseCompanyDto;
+    };
   }
 
   async deletar(id: string): Promise<void> {
     const company = await this.companyRepository.findOneBy({ id });
+
     if (!company) {
       throw new NotFoundException('NotFoundException: Empresa nao encontrada');
     }
 
     try {
       await this.companyRepository.remove(company);
-    } catch (error) {
-      if ((error as any).code === '23503') {
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23503'
+      ) {
         throw new ConflictException(
           'ConflictException: Nao e possivel excluir a empresa porque ela possui relacionamentos com outros registros',
         );
       }
+
       throw error;
     }
   }
