@@ -6,6 +6,7 @@ import { CustomLogger } from './resources/custom.module.service';
 import { LogLevel } from './resources/enum/log-level.enum';
 import { ValidationPipe } from '@nestjs/common';
 import { useContainer } from 'class-validator';
+import { LoggerMiddleware } from './middlewares/logger.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,6 +16,8 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix('api');
+
+  app.use(app.get(LoggerMiddleware));
 
   app.useGlobalPipes(
     new ValidationPipe({
