@@ -26,8 +26,9 @@ export interface ICompanyRepository {
   findByName(name: string): Promise<CompanyEntity | null>;
   findAll(): Promise<CompanyEntity[]>;
   create(company: Partial<CompanyEntity>): Promise<CompanyEntity>;
-  update(id: string, updates: Partial<CompanyEntity>): Promise<CompanyEntity>;
+  update(id: string, updates: Partial<CompanyEntity>): Promise<CompanyEntity | null>;
   delete(id: string): Promise<void>;
+  existsBy(fields: object): Promise<boolean>;
 }
 
 export class CompanyRepository implements ICompanyRepository {
@@ -54,13 +55,18 @@ export class CompanyRepository implements ICompanyRepository {
     return this.repository.save(newCompany);
   }
 
-  async update(id: string, updates: Partial<CompanyEntity>): Promise<CompanyEntity> {
+  async update(id: string, updates: Partial<CompanyEntity>): Promise<CompanyEntity | null> {
     await this.repository.update(id, updates);
     return this.repository.findOneBy({ id });
   }
 
   async delete(id: string): Promise<void> {
     await this.repository.delete(id);
+  }
+
+  async existsBy(fields: object): Promise<boolean> {
+    const existing = await this.repository.existsBy(fields);
+    return !!existing;
   }
 }
 ```
@@ -353,6 +359,9 @@ app.use(app.get(LoggerMiddleware));
 app.enableCors();
 await app.listen(3000);
 ```
+
+### Currently Implemented
+- **LoggerMiddleware**: Registered globally in `src/main.ts`, logs all incoming requests with method, URL, and timestamp, plus response status code on completion.
 
 ## 7. Factory Pattern
 
@@ -663,17 +672,17 @@ const contract = new ContractBuilder()
 
 | Pattern | Purpose | Usage in Project |
 |---------|---------|------------------|
-| Repository | Data abstraction | All entity operations |
-| Service | Business logic | All modules (companies, contracts, incoterms) |
-| DTO | Data transfer | API request/response validation |
-| Entity-Pattern | ORM mapping | All 19 TypeORM entities |
-| CQRS | Read/write separation | Contract queries vs commands |
-| Middleware | Cross-cutting concerns | Logger, auth, validation |
-| Factory | Object creation | Test data, seeding |
-| Strategy | Algorithm selection | Contract type calculations |
-| Observer | State change notification | Audit trails |
-| Exception | Error handling | Custom HTTP errors |
-| Builder | Object construction | Complex entity creation |
+| Repository | Data abstraction | Implemented (ICompanyRepository + CompanyRepository); services use @InjectRepository with option to migrate |
+| Service | Business logic | All modules (companies, contracts, incoterms) ✅ |
+| DTO | Data transfer | API request/response validation ✅ |
+| Entity-Pattern | ORM mapping | All TypeORM entities ✅ (CompanyEntity now includes @UpdateDateColumn) |
+| CQRS | Read/write separation | Not yet implemented (services handle both commands and queries) |
+| Middleware | Cross-cutting concerns | LoggerMiddleware registered globally ✅ |
+| Factory | Object creation | Not yet implemented |
+| Strategy | Algorithm selection | Not yet implemented |
+| Observer | State change notification | Not yet implemented |
+| Exception | Error handling | ✅ |
+| Builder | Object construction | Not yet implemented |
 
 ## 13. Recommended Pattern Order for New Features
 
@@ -700,12 +709,12 @@ const contract = new ContractBuilder()
 ## 15. Getting Started Checklist
 
 ✅ Create/verify entity matches SQL schema
-✅ Add repository interface + implementation
-✅ Create DTOs with validation decorators
-✅ Implement service with business rules
-✅ Add appropriate strategies (if polymorphic behavior needed)
-✅ Register any new middlewares in main.ts
+✅ Add repository interface + implementation (ICompanyRepository + CompanyRepository created; migrate services when ready)
+✅ Create DTOs with validation decorators ✅
+✅ Implement service with business rules ✅
+✅ Add appropriate strategies (if polymorphic behavior needed) - Not yet implemented
+✅ Register any new middlewares in main.ts ✅ (LoggerMiddleware registered)
 ✅ Write unit tests before implementation
-✅ Update PLANNER_DESIGN_PATTERN.md with new patterns
-✅ Run `npm run typecheck` and `npm run lint`
+✅ Update PLANNER_DESIGN_PATTERN.md with new patterns ✅
+✅ Run `npm run typecheck` and `npm run lint` ✅ (3 pre-existing TS errors)
 ✅ Verify `npm test` passes
