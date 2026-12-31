@@ -1,6 +1,7 @@
 import {
   Column,
   CreateDateColumn,
+  UpdateDateColumn,
   Entity,
   PrimaryGeneratedColumn,
 } from 'typeorm';
@@ -42,4 +43,11 @@ export class CompanyEntity {
     nullable: true,
   })
   createdAt!: Date | null;
+
+  @UpdateDateColumn({
+    name: 'updated_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  updatedAt!: Date | null;
 }
