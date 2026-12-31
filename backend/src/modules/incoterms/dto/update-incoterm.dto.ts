@@ -1,5 +1,11 @@
 import { ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
-import { IsOptional, IsString, IsIn, MaxLength } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsIn,
+  MaxLength,
+  IsNotEmpty,
+} from 'class-validator';
 import { CreateIncotermDto } from './create-incoterm.dto';
 
 export class UpdateIncotermDto extends PartialType(
@@ -25,4 +31,9 @@ export class UpdateIncotermDto extends PartialType(
   @IsString()
   @IsIn(['General', 'Fuel'])
   category?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  code?: string;
 }

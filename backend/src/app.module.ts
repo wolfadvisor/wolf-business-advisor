@@ -1,10 +1,13 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { LoggerMiddleware } from './middlewares/logger.middleware';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { LoggerModule } from './resources/logger.module';
+
 import { CompaniesModule } from './modules/companies/companies.module';
 import { IncotermsModule } from './modules/incoterms/incoterms.module';
+import { UsuarioModule } from './modules/users/usuario.module';
 
 @Module({
   imports: [
@@ -31,8 +34,13 @@ import { IncotermsModule } from './modules/incoterms/incoterms.module';
     }),
     CompaniesModule,
     IncotermsModule,
+    UsuarioModule,
   ],
   controllers: [AppController],
   providers: [],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(LoggerMiddleware).forRoutes('{*splat}');
+  }
+}
