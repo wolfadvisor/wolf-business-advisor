@@ -1,6 +1,6 @@
 Nº Entidade Tabela Situação
 1 Company companies Concluida
-2 Incoterm incotermsCVoncluida
+2 Incoterm incoterms Concluida
 3 ProductCategory product_categories *Crie e implemente as melhorias que foram feitas na fuel_products
 4 FuelProduct fuel_products Concluída
 5 SugarGrainProduct sugar_grain_products *Revise e implemente as melhorias que foram feitas na fuel_products
